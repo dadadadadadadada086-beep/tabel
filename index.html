@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Посещаемость — Журнал и Табели</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font: 13px/1.45 "Segoe UI", Tahoma, Arial, sans-serif; margin: 0; padding: 14px 18px; background: #eef1f5; color: #1a1a1a; }
+  h1 { font-size: 19px; color: #0b3d6b; margin: 0 0 10px; }
+  h2 { font-size: 15px; color: #0b3d6b; margin: 18px 0 8px; border-bottom: 2px solid #2f7fc1; padding-bottom: 4px; }
+  fieldset { border: 1px solid #c8d2de; border-radius: 6px; padding: 10px 14px; margin: 0 0 10px; background: #fff; }
+  legend { font-weight: bold; font-size: 12px; padding: 0 6px; color: #0b3d6b; }
+  label { display: inline-flex; flex-direction: column; margin: 0 10px 6px 0; font-size: 12px; }
+  input[type=text], input[type=number], select, textarea { padding: 4px 8px; border: 1px solid #aab; border-radius: 4px; font: inherit; font-size: 13px; }
+  button { padding: 6px 12px; border: 1px solid #2f7fc1; background: #2f7fc1; color: #fff; border-radius: 4px; cursor: pointer; font: inherit; font-size: 13px; margin: 2px; }
+  button:hover { background: #1e5f9f; }
+  button.danger { background: #c0392b; border-color: #c0392b; }
+  button.ok { background: #2a8f2a; border-color: #2a8f2a; }
+  button.small { padding: 2px 8px; font-size: 11px; }
+  table { border-collapse: collapse; background: #fff; }
+  th, td { border: 1px solid #bbb; padding: 3px 5px; }
+  th { background: #e8eef5; font-size: 11px; text-align: center; }
+  td.c, th.c { text-align: center; }
+  .mark { cursor: pointer; min-width: 24px; font-weight: bold; text-align: center; user-select: none; font-size: 13px; }
+  .mark-n { background: #ffe6e6; color: #a00; }
+  .mark-b { background: #ffd6a0; color: #7a3a00; }
+  .mark-x { background: #d0e8ff; color: #0050a0; }
+  .mark-d { background: #ddd; color: #444; }
+  .mark:hover { outline: 2px solid #2f7fc1; }
+  .cell-input { border: none; background: transparent; width: 100%; padding: 0; font: inherit; font-size: 13px; }
+  .cell-input:focus { outline: 1px solid #2f7fc1; background: #fff; }
+  .total-cell { font-weight: bold; background: #f0f7ff; }
+  .scroll { overflow-x: auto; }
+  .out { background: #fff; padding: 16px; border: 1px solid #bbb; border-radius: 6px; }
+  .out table { margin: 6px 0; width: 100%; }
+  .out th, .out td { padding: 3px 6px; font-size: 11px; }
+  .out h3 { margin: 10px 0; text-align: center; font-size: 14px; font-weight: bold; }
+  .out p { margin: 6px 0; }
+  .flex { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; }
+  small { color: #666; font-size: 11px; }
+  .msg { padding: 8px 12px; border-radius: 4px; margin: 0 0 10px; font-size: 12px; }
+  .msg-ok { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+  .msg-err { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+  .msg-info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+  .page-break { height: 0; }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .no-print { display: none !important; }
+    .out { border: none; padding: 0; }
+    h1, h2 { display: none; }
+    .page-break { page-break-before: always; display: block; }
+  }
+</style>
+</head>
+<body>
+
+<h1>Посещаемость → Журнал и Табели питания</h1>
+<div id="msg" class="msg msg-info no-print"></div>
+
+<fieldset class="no-print">
+  <legend>1. Реквизиты</legend>
+  <div class="flex"><label>Учреждение (полное)<textarea id="s_inst_full" rows="2" cols="80"></textarea></label></div>
+  <div class="flex"><label>Учреждение (краткое)<input id="s_inst_short" size="80"></label></div>
+  <div class="flex">
+    <label>Группа <input id="s_group" size="10"></label>
+    <label>Профессия <input id="s_prof" size="55"></label>
+  </div>
+  <div class="flex">
+    <label>Куратор (полн.) <input id="s_cur_full" size="25"></label>
+    <label>Куратор (кр.) <input id="s_cur_short" size="15"></label>
+    <label>Зам. директора <input id="s_deputy" size="15"></label>
+    <label>Отв. исполнитель <input id="s_exec" size="15"></label>
+    <label>Должность <input id="s_exec_pos" size="12"></label>
+  </div>
+  <div class="flex">
+    <label>Месяц <input id="s_month" size="10"></label>
+    <label>Год <input id="s_year" size="5"></label>
+    <label>Ставка <input id="s_comp" size="35"></label>
+  </div>
+</fieldset>
+
+<fieldset class="no-print">
+  <legend>2. Рабочие даты месяца</legend>
+  <div class="flex">
+    <input id="datesInput" size="90">
+    <button onclick="applyDates()">Применить</button>
+  </div>
+  <small>Через пробел или запятую. По умолчанию — рабочие дни сентября 2026.</small>
+</fieldset>
+
+<fieldset class="no-print">
+  <legend>3. Загрузка студентов</legend>
+  <div class="flex">
+    <button onclick="addStudent()">+ Студент</button>
+    <button class="ok" onclick="loadSample()">Загрузить образец (ТЭСИС-26)</button>
+    <button onclick="importFromURL()">Из Google Sheets (URL)</button>
+    <button class="danger" onclick="clearAll()">Очистить всё</button>
+  </div>
+  <details style="margin-top:8px">
+    <summary style="cursor:pointer;font-weight:bold">Вставить CSV / из Google Таблиц</summary>
+    <p><small>Скопируйте строки из Google Таблиц (Ctrl+C → Ctrl+V). Разделитель: табуляция, ; или ,</small></p>
+    <textarea id="csvInput" rows="8" style="width:100%;font-family:monospace;font-size:11px" placeholder="1&#9;Алексеев Евгений Евгеньевич&#9;н&#9;н&#9;н&#9;н&#9;н&#9;&#9;&#9;&#9;..."></textarea>
+    <div><button onclick="importFromCSV()">Загрузить CSV</button></div>
+  </details>
+</fieldset>
+
+<h2 class="no-print">Студенты и посещаемость</h2>
+<p class="no-print"><small><b>Клик по ячейке даты</b> переключает метку: пусто → н → б → х → - → пусто.</small></p>
+<div class="scroll no-print" id="studentsTable"></div>
+
+<fieldset class="no-print">
+  <legend>4. Справки (больничные)</legend>
+  <div class="flex">
+    <label>Студент <select id="sickStudent" style="min-width:220px"></select></label>
+    <label>С даты <select id="sickFrom"></select></label>
+    <label>По дату <select id="sickTo"></select></label>
+    <button onclick="applySick()">Отметить «б»</button>
+    <button onclick="clearSick()">Снять «б»</button>
+  </div>
+</fieldset>
+
+<fieldset class="no-print">
+  <legend>5. Документы</legend>
+  <div class="flex">
+    <button onclick="genJournal()">Сводный журнал</button>
+    <button onclick="genCHK()">Табель ЧК</button>
+    <button onclick="genSVO()">Табель СВО</button>
+    <button class="ok" onclick="genAll()">Все три</button>
+    <button onclick="window.print()">Печать / PDF</button>
+  </div>
+</fieldset>
+
+<h2 class="no-print">Документы (предпросмотр)</h2>
+<div class="out" id="output"></div>
+
+<script>
+(function(){
+'use strict';
+var STORAGE_KEY = 'attendance_app_v2';
+var DEFAULT_DATES = ['1','2','3','4','7','8','9','10','11','14','15','16','17','18','21','22','23','24','25','28','29','30'];
+var state = {
+  settings: {
+    inst_full: 'Государственное бюджетное профессиональное образовательное учреждение Московской области «Люберецкий техникум имени героя Советского Союза, лётчика-космонавта Ю.А. Гагарина»',
+    inst_short: 'ГБПОУ МО «Люберецкий техникум имени Героя Советского Союза, лётчика-космонавта Ю. А. Гагарина»',
+    group: 'ТЭСИС-26',
+    prof: '09.02.12 Техническая эксплуатация и сопровождение информационных систем',
+    cur_full: 'Жирнова Юлия Витальевна',
+    cur_short: 'Жирнова Ю.В.',
+    deputy: 'Емельянова Л.Н.',
+    exec: 'Капранова А.В.',
+    exec_pos: 'по корпусу',
+    month: 'сентябрь',
+    year: '2026',
+    comp: '13 рублей 00 копеек на один день'
+  },
+  dates: DEFAULT_DATES.slice(),
+  students: []
+};
+var SETTING_MAP = {
+  s_inst_full:'inst_full', s_inst_short:'inst_short', s_group:'group', s_prof:'prof',
+  s_cur_full:'cur_full', s_cur_short:'cur_short', s_deputy:'deputy', s_exec:'exec',
+  s_exec_pos:'exec_pos', s_month:'month', s_year:'year', s_comp:'comp'
+};
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function showMsg(text, type){ var el = $('msg'); if(!el) return; el.textContent = text; el.className = 'msg msg-' + (type || 'info') + ' no-print'; }
+function shortName(fio){ var p = String(fio||'').trim().split(/\s+/); if(p.length < 3) return fio; return p[0] + ' ' + p[1][0] + '. ' + p[2][0] + '.'; }
+function save(){ try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ settings: state.settings, dates: state.dates, students: state.students })); return true; } catch(e){ return false; } }
+function loadFromStorage(){ try { var raw = localStorage.getItem(STORAGE_KEY); if(!raw) return false; var data = JSON.parse(raw); if(data.settings) Object.assign(state.settings, data.settings); if(Array.isArray(data.dates) && data.dates.length) state.dates = data.dates; if(Array.isArray(data.students)) state.students = data.students; return true; } catch(e){ return false; } }
+
+function calcStudent(s){
+  var dates = state.dates, lastX = -1, firstDash = dates.length;
+  for(var i = 0; i < dates.length; i++){
+    var m = (s.marks && s.marks[dates[i]]) || '';
+    if(m === 'х') lastX = i;
+    if(m === '-' && firstDash === dates.length) firstDash = i;
+  }
+  var ucheb = 0, boln = 0;
+  for(var j = lastX + 1; j < firstDash; j++){
+    var mk = (s.marks && s.marks[dates[j]]) || '';
+    if(mk === '') ucheb++;
+    else if(mk === 'б') boln++;
+  }
+  var praktika = Number(s.practiceDays) || 0;
+  return { ucheb: ucheb, boln: boln, praktika: praktika, itogo: ucheb + boln + praktika };
+}
+function hasMark(s, mark){ return state.dates.some(function(d){ return s.marks && s.marks[d] === mark; }); }
+function isMergedExpelled(s){ return hasMark(s, '-') && /отчисл/i.test(String(s.orderText||'')); }
+
+function renderStudents(){
+  var c = $('studentsTable'); if(!c) return;
+  if(!state.students.length){ c.innerHTML = '<p style="color:#888;font-style:italic">Студентов нет. Нажмите «Загрузить образец» или вставьте CSV.</p>'; return; }
+  var dates = state.dates;
+  var h = '<table><thead><tr><th>№</th><th>ФИО</th><th title="Член семьи участника СВО">СВО</th><th title="Текст приказа">Приказ</th><th title="Дней практики">Пр.</th>';
+  for(var i = 0; i < dates.length; i++) h += '<th>' + dates[i] + '</th>';
+  h += '<th>Уч.</th><th>Бол.</th><th>Итог</th><th></th></tr></thead><tbody>';
+  state.students.forEach(function(s, idx){
+    var cl = calcStudent(s);
+    h += '<tr><td class="c">' + (idx+1) + '</td>';
+    h += '<td><input class="cell-input" value="' + esc(s.fio) + '" onchange="window.__setField(' + idx + ',\'fio\',this.value)" style="width:230px"></td>';
+    h += '<td class="c"><input type="checkbox" ' + (s.svo ? 'checked' : '') + ' onchange="window.__setField(' + idx + ',\'svo\',this.checked)"></td>';
+    h += '<td><input class="cell-input" value="' + esc(s.orderText||'') + '" onchange="window.__setField(' + idx + ',\'orderText\',this.value)" placeholder="напр.: Отчисление приказ №128-у от 14.09.2026" style="width:230px"></td>';
+    h += '<td class="c"><input class="cell-input" type="number" min="0" value="' + (s.practiceDays||0) + '" onchange="window.__setField(' + idx + ',\'practiceDays\',+this.value||0)" style="width:42px"></td>';
+    for(var j = 0; j < dates.length; j++){
+      var d = dates[j], m = (s.marks && s.marks[d]) || '', cls = 'mark';
+      if(m === 'н') cls += ' mark-n'; else if(m === 'б') cls += ' mark-b'; else if(m === 'х') cls += ' mark-x'; else if(m === '-') cls += ' mark-d';
+      h += '<td class="' + cls + '" onclick="window.__cycleMark(' + idx + ',\'' + d + '\')" title="Клик: пусто → н → б → х → - → пусто">' + (m || '·') + '</td>';
+    }
+    h += '<td class="c total-cell">' + cl.ucheb + '</td><td class="c">' + (cl.boln || '-') + '</td><td class="c total-cell">' + cl.itogo + '</td>';
+    h += '<td><button class="small danger" onclick="window.__removeStudent(' + idx + ')">×</button></td></tr>';
+  });
+  h += '</tbody></table>';
+  c.innerHTML = h;
+}
+window.__setField = function(i, k, v){ state.students[i][k] = v; save(); renderStudents(); };
+window.__cycleMark = function(i, d){ var order = ['','н','б','х','-'], s = state.students[i]; if(!s.marks) s.marks = {}; var cur = s.marks[d] || ''; s.marks[d] = order[(order.indexOf(cur) + 1) % order.length]; save(); renderStudents(); };
+window.__removeStudent = function(i){ if(!confirm('Удалить: ' + state.students[i].fio + '?')) return; state.students.splice(i, 1); save(); renderStudents(); renderSickSelectors(); };
+function addStudent(){ var m = {}; state.dates.forEach(function(d){ m[d] = ''; }); state.students.push({ fio: 'Новый студент', marks: m, svo: false, orderText: '', practiceDays: 0 }); save(); renderStudents(); renderSickSelectors(); }
+function clearAll(){ if(!confirm('Удалить всех студентов?')) return; state.students = []; save(); renderStudents(); renderSickSelectors(); $('output').innerHTML = ''; showMsg('Очищено', 'info'); }
+
+function loadSample(){
+  state.dates = DEFAULT_DATES.slice(); if($('datesInput')) $('datesInput').value = DEFAULT_DATES.join(' ');
+  var raw = [
+    ['Алексеев Евгений Евгеньевич',5,0,0,''],
+    ['Алфимцев Матвей Игоревич',7,0,0,''],
+    ['Багдасарьян Михаил Каренович',5,0,0,''],
+    ['Батурин Александр Егорович',8,0,0,''],
+    ['Ванин Артем Александрович',1,0,0,''],
+    ['Васильева Виктория Анатольевна',3,0,0,''],
+    ['Давлатов Мухаммадали Бахруллоевич',1,0,0,''],
+    ['Долгополов Ярослав Алексеевич',0,0,0,''],
+    ['Доломанова София Дмитриевна',2,0,0,''],
+    ['Дубатовка Даниил Анатольевич',1,0,0,''],
+    ['Зайридинов Исламбек Фазилдинович',0,0,0,'зачислен приказом №136-у от 24.09.2026'],
+    ['Захаров Никита Алексеевич',6,0,0,''],
+    ['Золотов Александр Дмитриевич',12,2,0,''],
+    ['Кабанов Семен Алексеевич',2,0,0,''],
+    ['Калашников Сергей Сергеевич',4,0,0,''],
+    ['Кобин Артем Олегович',7,5,0,''],
+    ['Махмутов Никита Ренатович',2,0,0,''],
+    ['Мордвинов Владислав Сергеевич',0,0,0,'зачислен приказом №127-у от 14.09.2026'],
+    ['Нишонов Рустам Гайратбекович',0,0,0,'переведён приказом №133-у от 16.09.2026'],
+    ['Поздеев Виктор Владимирович',6,0,0,''],
+    ['Саадуллаев Рамазан Шамильевич',9,0,0,'Отчисление приказ №128-у от 14.09.2026'],
+    ['Саркориев Салам Саркориевич',6,0,0,''],
+    ['Селиванов Артем Александрович',19,0,0,''],
+    ['Сухоруков Семен Алексеевич',4,0,0,''],
+    ['Филинков Андрей Витальевич',2,0,0,''],
+    ['Черников Андрей Алексеевич',3,0,0,''],
+    ['Юрченко Артем Витальевич',2,6,0,'']
+  ];
+  state.students = raw.map(function(row){
+    var fio = row[0], nCount = row[1], bCount = row[2], prakt = row[3], order = row[4], marks = {};
+    state.dates.forEach(function(d){ marks[d] = ''; });
+    for(var a = 0; a < nCount && a < state.dates.length; a++) marks[state.dates[a]] = 'н';
+    for(var b = 0; b < bCount; b++){ var idx = nCount + b; if(idx < state.dates.length) marks[state.dates[idx]] = 'б'; }
+    return { fio: fio, marks: marks, svo: fio.indexOf('Махмутов') === 0 || fio.indexOf('Селиванов') === 0, orderText: order, practiceDays: prakt };
+  });
+  var mor = state.students.filter(function(s){ return s.fio.indexOf('Мордвинов') === 0; })[0];
+  if(mor) state.dates.forEach(function(d){ if(+d < 14) mor.marks[d] = 'х'; });
+  var zay = state.students.filter(function(s){ return s.fio.indexOf('Зайридинов') === 0; })[0];
+  if(zay) state.dates.forEach(function(d){ if(+d < 24) zay.marks[d] = 'х'; });
+  var nish = state.students.filter(function(s){ return s.fio.indexOf('Нишонов') === 0; })[0];
+  if(nish) state.dates.forEach(function(d){ if(+d >= 16) nish.marks[d] = '-'; });
+  var saa = state.students.filter(function(s){ return s.fio.indexOf('Саадуллаев') === 0; })[0];
+  if(saa) state.dates.forEach(function(d){ saa.marks[d] = (+d < 14) ? 'н' : '-'; });
+  save(); renderStudents(); renderSickSelectors(); genJournal();
+  showMsg('Загружен образец ТЭСИС-26', 'ok');
+}
+
+function parseCSVLine(line, sep){ var res = [], cur = '', inQ = false; for(var i = 0; i < line.length; i++){ var ch = line[i]; if(inQ){ if(ch === '"'){ if(line[i+1] === '"'){ cur += '"'; i++; } else inQ = false; } else cur += ch; } else { if(ch === '"') inQ = true; else if(ch === sep){ res.push(cur); cur = ''; } else cur += ch; } } res.push(cur); return res; }
+function detectSeparator(line){ if(line.indexOf('\t') >= 0) return '\t'; if(line.indexOf(';') >= 0) return ';'; if(line.indexOf(',') >= 0) return ','; return '\t'; }
+function smartImportCSV(text){
+  var lines = String(text).trim().split(/\r?\n/).filter(function(l){ return l.trim(); });
+  if(!lines.length) return { error: 'Пустой ввод' };
+  var sep = detectSeparator(lines[0]), rows = lines.map(function(l){ return parseCSVLine(l, sep); });
+  var headerIdx = -1, dates = null;
+  for(var i = 0; i < Math.min(10, rows.length); i++){
+    var row = rows[i], dateCells = [];
+    for(var j = 0; j < row.length; j++){ var c = String(row[j]).trim(); if(/^\d{1,2}$/.test(c) || /^\d{1,2}\.\d{1,2}(\.\d{2,4})?$/.test(c)) dateCells.push({ val: c, idx: j }); }
+    if(dateCells.length >= 5){ headerIdx = i; dates = dateCells.map(function(x){ return x.val.replace(/\.\d{2}(\.\d{2,4})?$/, '').replace(/^0+/, '') || '0'; }); break; }
+  }
+  if(!dates) dates = state.dates.slice();
+  var students = [];
+  for(var i = headerIdx + 1; i < rows.length; i++){
+    var row = rows[i]; if(row.length < 3) continue;
+    var fio = String(row[1] || '').trim(); if(!fio || !/[А-Яа-яЁё]/.test(fio)) continue;
+    var marks = {};
+    for(var d = 0; d < dates.length; d++){ var val = String(row[2 + d] || '').trim().replace(/\s+/g, ''); marks[dates[d]] = ['', 'н', 'б', 'х', '-'].indexOf(val) >= 0 ? val : ''; }
+    students.push({ fio: fio, marks: marks, svo: false, orderText: '', practiceDays: 0 });
+  }
+  if(!students.length) return { error: 'Не найдено студентов. Формат: №;ФИО;дата1;дата2;...' };
+  return { dates: dates, students: students };
+}
+function importFromCSV(){
+  var text = $('csvInput').value; if(!text.trim()){ showMsg('Вставьте CSV в поле', 'err'); return; }
+  var res = smartImportCSV(text); if(res.error){ showMsg(res.error, 'err'); return; }
+  state.dates = res.dates; state.students = res.students; if($('datesInput')) $('datesInput').value = res.dates.join(' ');
+  save(); renderStudents(); renderSickSelectors(); genJournal(); showMsg('Загружено: ' + res.students.length, 'ok');
+}
+function importFromURL(){
+  var url = prompt('Ссылка на опубликованную Google Таблицу (CSV):'); if(!url) return;
+  showMsg('Загрузка...', 'info');
+  fetch(url).then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then(function(text){
+    var res = smartImportCSV(text); if(res.error) throw new Error(res.error);
+    state.dates = res.dates; state.students = res.students; if($('datesInput')) $('datesInput').value = res.dates.join(' ');
+    save(); renderStudents(); renderSickSelectors(); genJournal(); showMsg('Загружено: ' + res.students.length, 'ok');
+  }).catch(function(e){ showMsg('Ошибка: ' + e.message, 'err'); });
+}
+
+function renderSickSelectors(){
+  var a = $('sickStudent'), f = $('sickFrom'), t = $('sickTo'); if(!a || !f || !t) return;
+  a.innerHTML = state.students.map(function(s, i){ return '<option value="' + i + '">' + esc(s.fio) + '</option>'; }).join('');
+  var opts = state.dates.map(function(d){ return '<option value="' + d + '">' + d + '</option>'; }).join('');
+  f.innerHTML = opts; t.innerHTML = opts; if(state.dates.length) t.value = state.dates[state.dates.length - 1];
+}
+function applySick(){ var i = +$('sickStudent').value, from = $('sickFrom').value, to = $('sickTo').value, s = state.students[i]; if(!s) return; var a = state.dates.indexOf(from), b = state.dates.indexOf(to), lo = Math.min(a, b), hi = Math.max(a, b); for(var k = lo; k <= hi; k++) s.marks[state.dates[k]] = 'б'; save(); renderStudents(); showMsg('Отмечено «б»', 'ok'); }
+function clearSick(){ var i = +$('sickStudent').value, from = $('sickFrom').value, to = $('sickTo').value, s = state.students[i]; if(!s) return; var a = state.dates.indexOf(from), b = state.dates.indexOf(to), lo = Math.min(a, b), hi = Math.max(a, b); for(var k = lo; k <= hi; k++) if(s.marks[state.dates[k]] === 'б') s.marks[state.dates[k]] = ''; save(); renderStudents(); }
+
+function journalNotesHTML(){
+  var en = [], lv = [], sv = [];
+  state.students.forEach(function(st){ if(hasMark(st, 'х')) en.push(shortName(st.fio) + ' — ' + (st.orderText || 'зачислен')); if(hasMark(st, '-')) lv.push(shortName(st.fio) + ' — ' + (st.orderText || 'отчислен')); if(st.svo) sv.push(shortName(st.fio)); });
+  var out = []; if(en.length) out.push('<div>х - ' + esc(en.join(', ')) + '</div>'); if(lv.length) out.push('<div>- ' + esc(lv.join(', ')) + '</div>'); if(sv.length) out.push('<div>' + esc(sv.join(' и ')) + ' — члены семьи участника СВО</div>'); return out.join('');
+}
+
+function genJournal(){
+  var s = state.settings, dates = state.dates; if(!state.students.length){ showMsg('Нет студентов', 'err'); return; }
+  var h = '<div><div style="text-align:right;font-size:11px"><strong>Утверждено:</strong><br>Заместитель директора по УР<br>' + esc(s.deputy) + ' ____________</div>';
+  h += '<h3 style="text-align:center">Сводный журнал учета посещаемости учебных занятий студентами</h3>';
+  h += '<p style="text-align:center">' + esc(s.inst_short) + '<br>группы № ' + esc(s.group) + ' ' + esc(s.prof) + '<br>Куратор группы: ' + esc(s.cur_full) + '</p>';
+  h += '<table border="1" style="border-collapse:collapse;font-size:11px"><thead><tr><th rowspan="2">№ п/п</th><th rowspan="2">ФИО студента</th><th colspan="' + dates.length + '">Месяц ' + esc(s.month) + ' ' + s.year + '/дата</th><th rowspan="2">Всего</th></tr><tr>' + dates.map(function(d){ return '<th>' + d + '</th>'; }).join('') + '</tr></thead><tbody>';
+  state.students.forEach(function(st, i){ var c = calcStudent(st); h += '<tr><td class="c">' + (i+1) + '</td><td>' + esc(st.fio) + '</td>'; dates.forEach(function(d){ h += '<td class="c">' + esc((st.marks && st.marks[d]) || '') + '</td>'; }); h += '<td class="c"><strong>' + c.itogo + '</strong></td></tr>'; });
+  h += '</tbody></table><div style="margin-top:10px;font-size:11px">' + journalNotesHTML() + '</div></div>';
+  $('output').innerHTML = h; showMsg('Сводный журнал сформирован', 'ok');
+}
+
+function genTable(kind){
+  var s = state.settings; if(!state.students.length){ showMsg('Нет студентов', 'err'); return ''; }
+  var title = kind === 'chk' ? 'ТАБЕЛЬ «О частичной компенсации стоимости питания отдельным категориям обучающихся в образовательных учреждениях Московской области» в размере ' + esc(s.comp) + ' на один день' : 'ТАБЕЛЬ «О социальной поддержке по обеспечению питанием учащимся из числа членов семьи участника СВО»';
+  var list = state.students.filter(function(st){ return kind === 'chk' ? !st.svo : st.svo; });
+  var h = '<div><p style="text-align:center;font-weight:bold;margin:6px 0">' + esc(s.inst_full) + '</p><h3 style="text-align:center">' + title + '</h3><p style="text-align:center">в течение ' + esc(s.month) + ' ' + s.year + '</p><p style="text-align:center;font-weight:bold">ГРУППА № ' + esc(s.group) + ': ' + esc(s.prof) + '</p>';
+  h += '<table border="1" style="border-collapse:collapse;width:100%;font-size:11px"><thead><tr><th>№</th><th>Фамилия, имя, отчество</th><th>Учебные дни</th><th>Больничный лист</th><th>Практика</th><th>Итого</th></tr></thead><tbody>';
+  list.forEach(function(st, idx){
+    var c = calcStudent(st);
+    if(kind === 'chk' && isMergedExpelled(st)) h += '<tr><td class="c">' + (idx+1) + '</td><td>' + esc(st.fio) + '</td><td colspan="4" class="c">' + esc(st.orderText || 'Отчислен') + '</td></tr>';
+    else h += '<tr><td class="c">' + (idx+1) + '</td><td>' + esc(st.fio) + '</td><td class="c">' + c.ucheb + '</td><td class="c">' + (c.boln || '-') + '</td><td class="c">' + (c.praktika || '-') + '</td><td class="c"><strong>' + c.itogo + '</strong></td></tr>';
+  });
+  h += '</tbody></table><p style="margin-top:16px">Куратор группы _________________ ' + esc(s.cur_short) + '<br><small>(подпись) (ФИО куратора)</small></p><p>Ответственный исполнитель ________________ ' + esc(s.exec) + ' ' + esc(s.exec_pos) + '<br><small>(подпись) (ФИО ответственного исполнителя)</small></p></div>';
+  return h;
+}
+function genCHK(){ $('output').innerHTML = genTable('chk'); showMsg('Табель ЧК сформирован', 'ok'); }
+function genSVO(){ $('output').innerHTML = genTable('svo'); showMsg('Табель СВО сформирован', 'ok'); }
+function genAll(){ if(!state.students.length){ showMsg('Нет студентов', 'err'); return; } genJournal(); var j = $('output').innerHTML, c = genTable('chk'), v = genTable('svo'); $('output').innerHTML = j + '<div class="page-break"></div>' + c + '<div class="page-break"></div>' + v; showMsg('Все три документа сформированы', 'ok'); }
+
+function applyDates(){
+  var raw = $('datesInput').value.trim(); if(!raw){ showMsg('Укажите даты', 'err'); return; }
+  var newDates = raw.split(/[\s,;]+/).filter(Boolean); if(!newDates.length){ showMsg('Не распознаны даты', 'err'); return; }
+  state.dates = newDates;
+  state.students.forEach(function(s){ var oldM = s.marks || {}, newM = {}; newDates.forEach(function(d){ newM[d] = oldM[d] || ''; }); s.marks = newM; });
+  save(); renderStudents(); renderSickSelectors(); showMsg('Даты применены: ' + newDates.length, 'ok');
+}
+function bindSettings(){ Object.keys(SETTING_MAP).forEach(function(id){ var el = $(id); if(!el) return; var key = SETTING_MAP[id]; el.value = state.settings[key] || ''; el.addEventListener('input', function(){ state.settings[key] = el.value; save(); }); }); }
+
+function init(){
+  try {
+    bindSettings();
+    var loaded = loadFromStorage();
+    if(!loaded || !state.students.length){ loadSample(); }
+    else { if($('datesInput')) $('datesInput').value = state.dates.join(' '); renderStudents(); renderSickSelectors(); genJournal(); showMsg('Данные загружены из локального хранилища', 'info'); }
+  } catch(e){ console.error(e); showMsg('Ошибка: ' + e.message, 'err'); }
+}
+window.addStudent = addStudent; window.loadSample = loadSample; window.clearAll = clearAll;
+window.importFromCSV = importFromCSV; window.importFromURL = importFromURL;
+window.applyDates = applyDates; window.applySick = applySick; window.clearSick = clearSick;
+window.genJournal = genJournal; window.genCHK = genCHK; window.genSVO = genSVO; window.genAll = genAll;
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+</body>
+</html>
